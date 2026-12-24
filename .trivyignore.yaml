@@ -25,3 +25,15 @@ vulnerabilities:
       Control: an application with Boot 3.5 must check its own rules. Owner: Linux lane; approval: SM, 2026-12-25 (HEL-124
       register); created 2026-12-25. Awaited: the starter built against Boot 4.x, or an open 3.5.18.
     expired_at: 2027-03-31
+  # org.springframework:spring-beans 6.2.19, only in pkgrovekit-spring-boot-starter (compileOnly + tests)
+  - id: CVE-2026-59282
+    paths:
+      - pkgrovekit-spring-boot-starter/gradle.lockfile
+    statement: >-
+      HIGH in the scanner's database, MEDIUM at Spring: a list grows without limit when an application binds property paths
+      that a user sent (DataBinder, BeanWrapper). Not reachable here: the starter binds only its own configuration
+      (`pkgrovekit.*`), which has no list, and Spring is compileOnly, so it is not in the published POM. No open fix for 6.2.x:
+      6.2.20 is for paying customers only, the open fix is 7.0.9 (spring.io/security/cve-2026-59282, read 2026-12-25).
+      Control: an application with Spring 6.2 must check its own binding. Owner: Linux lane; approval: asked of the SM on
+      2026-12-25 (HEL-124 register); created 2026-12-25. Awaited: the starter built against Boot 4.x, or an open 6.2.20.
+    expired_at: 2027-03-31
