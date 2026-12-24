@@ -3,11 +3,11 @@
 # 2026-10-13 (owner): GitHub Actions removed — "GitHub CI is expensive; that is why we established
 # GitLab". The gates the GitHub workflows carried now live here: `cve-scan` (the HEL-124 Trivy gate
 # over the locked graphs, blocking on HIGH/CRITICAL with the .trivyignore.yaml exception register,
-# every push/MR and the nightly schedule) and the CycloneDX SBOM (an artifact of
+# every push/MR and the weekly schedule) and the CycloneDX SBOM (an artifact of
 # `verification-metadata`, which already runs cyclonedxBom). Not ported, by decision: CodeQL and
 # dependency-review (GitHub-only services), GitHub Packages publishing (consumers use this
 # project's Maven registry on the LAN and Maven Central for releases), Dependabot (its PRs had no
-# CI left to run; the nightly cve-scan is the signal for new advisories).
+# CI left to run; the weekly cve-scan is the signal for new advisories).
 #
 # HEL-124 (owner directive): verification-metadata.xml is generated INSIDE
 # GitLab CI, never locally. This job:
@@ -24,6 +24,21 @@
 # Refresh flow after a dependency change:
 #   push the change to the GitLab mirror -> this job runs -> fetch the artifact
 #   -> commit it to GitHub main -> GitHub CI enforces it green.
+# 2026-12-25 (owner: less CI load on the one LAN machine; decision of the SM 2026-12-24): nothing runs nightly any more.
+#   - a push to main that changes code runs everything, mutation and stress-soak included
+#   - schedule 2, monthly (`0 3 1 * *`): everything, as the nightly did
+#   - schedule 1, weekly (`0 3 * * 1`, variable SCAN_ONLY=1): only cve-scan, so a new advisory is seen within a week
+# Way back to the nightly: set schedule 1's cron to `0 3 * * *` (Asia/Taipei) and delete its variable SCAN_ONLY.
+.not_in_the_weekly_scan: &not_in_the_weekly_scan
+  if: $CI_PIPELINE_SOURCE == "schedule" && $SCAN_ONLY == "1"
+  when: never
+.not_in_merge_requests: &not_in_merge_requests      # as a job without rules: branch pipelines only
+  if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  when: never
+.main_push_with_code: &main_push_with_code
+  if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  changes: ["**/*.kt", "**/*.java", "**/*.kts", "**/*.sql", "**/gradle.lockfile", "gradle/**/*", "gradle.properties"]
+
 default:
   interruptible: true
 
@@ -33,6 +48,10 @@ stages:
 
 verification-metadata:
   stage: verify
+  rules:
+    - *not_in_the_weekly_scan
+    - *not_in_merge_requests
+    - when: on_success
   # same warm image the AuditPatchX backend job uses (JDK 21; wrapper supplies Gradle)
   image: maven:3.9-eclipse-temurin-21
   # HEL-614: on the cold LAN runner the build reaches :pkgrovekit-storage-s3:test
@@ -164,6 +183,10 @@ cve-scan:
 # consumer fixtures and assert required-present / forbidden-absent per scenario.
 module-hierarchy:
   stage: verify
+  rules:
+    - *not_in_the_weekly_scan
+    - *not_in_merge_requests
+    - when: on_success
   image: maven:3.9-eclipse-temurin-21
   needs: []
   variables:
@@ -314,7 +337,7 @@ integration-oracle:
 # ── HEL-234 (owner mandate 2026-08-09): scheduled mutation gate ──────────────
 # PIT over the critical modules (jdbc/transfer/coordination-api/jta). The
 # per-module mutationThreshold in build.gradle.kts HARD-FAILS the pitest task —
-# and therefore this job — when too many mutants survive. Scheduled (nightly)
+# and therefore this job — when too many mutants survive. Scheduled (monthly)
 # because a full mutation analysis is prohibitive per-PR; MUTATION_TIER=1
 # allows manual proof pipelines. Reports are retained a year as the trend
 # record (docs/release-evidence.md documents locations).
@@ -364,7 +387,7 @@ integration-postgres:
 # ── HEL-234 (owner mandate 2026-08-09): scheduled mutation gate ──────────────
 # PIT over the critical modules (jdbc/transfer/coordination-api/jta). The
 # per-module mutationThreshold in build.gradle.kts HARD-FAILS the pitest task —
-# and therefore this job — when too many mutants survive. Scheduled (nightly)
+# and therefore this job — when too many mutants survive. Scheduled (monthly)
 # because a full mutation analysis is prohibitive per-PR; MUTATION_TIER=1
 # allows manual proof pipelines. Reports are retained a year as the trend
 # record (docs/release-evidence.md documents locations).
@@ -383,7 +406,9 @@ mutation:
       - .gradle-home/caches
       - .gradle-home/wrapper
   rules:
+    - *not_in_the_weekly_scan
     - if: $CI_PIPELINE_SOURCE == "schedule"
+    - *main_push_with_code
     - if: $MUTATION_TIER == "1"
   script:
     - ./gradlew --no-daemon mutationTest
@@ -399,7 +424,7 @@ mutation:
 # ── HEL-129: scheduled stress/soak tier ──────────────────────────────────────
 # Distinct from `verification-metadata` (which excludes :integration-tests:test
 # for cycle-time). Runs the live-Postgres stress + lifecycle + backpressure ITs
-# over dind on the privileged runner. Triggers: pipeline schedule (nightly) or
+# over dind on the privileged runner. Triggers: pipeline schedule (monthly) or
 # an explicit STRESS_TIER=1 pipeline (manual proof runs). The Oracle lifecycle
 # matrix (OracleRealPoolLifecycleIT) stays in the local/full matrix — its 3 GB
 # image is not worth a nightly pull; traceability doc records the split.
@@ -434,7 +459,9 @@ stress-soak:
       - .gradle-home/caches
       - .gradle-home/wrapper
   rules:
+    - *not_in_the_weekly_scan
     - if: $CI_PIPELINE_SOURCE == "schedule"
+    - *main_push_with_code
     - if: $STRESS_TIER == "1"
   script:
     - >
