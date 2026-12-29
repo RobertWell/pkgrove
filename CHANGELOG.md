@@ -5,15 +5,21 @@ All notable changes to PkgroveKit. Pre-stable: breaking changes may occur in any
 
 ## Unreleased
 
+## 0.7.1 — 2026-12-29
+
 - **`pkgrovekit-storage-s3`: Apache HttpClient 5.6.4 instead of 5.6.3**
   (CVE-2026-71290, CRITICAL). It is on this module's runtime classpath, so
-  applications that use it get the fixed version by upgrading. No code and no
-  API change in any module.
+  applications that use it get the fixed version by upgrading, with Gradle and
+  with Maven. Until 0.7.0 the fixed version was only a constraint, which Maven
+  ignores: a Maven application got the AWS SDK's own 5.6.2. It is now a runtime
+  dependency of the module. No code and no API change in any module.
 - Build only, never on a consumer's classpath: jsoup 1.23.2 for Dokka
   (CVE-2026-75140), guava 33.7.2 in the Quarkus integration tests
   (CVE-2026-102554).
 - The LAN registry's 0.7.0 was republished with jsoup 1.23.2 on 2026-10-13
-  (code unchanged); from 0.7.1 a published version is never replaced.
+  (code unchanged); from 0.7.1 a published version is never replaced. Seen
+  working in pipeline 5427 (2026-12-29), a push with the version still at 0.7.0:
+  "version 0.7.0 already in the registry — immutable, skipping publish".
 
 ## 0.7.0 — 2026-10-05
 
