@@ -12,6 +12,8 @@ All notable changes to PkgroveKit. Pre-stable: breaking changes may occur in any
 - Build only, never on a consumer's classpath: jsoup 1.23.2 for Dokka
   (CVE-2026-75140), guava 33.7.2 in the Quarkus integration tests
   (CVE-2026-102554).
+- The LAN registry's 0.7.0 was republished with jsoup 1.23.2 on 2026-10-13
+  (code unchanged); from 0.7.1 a published version is never replaced.
 
 ## 0.7.0 — 2026-10-05
 
