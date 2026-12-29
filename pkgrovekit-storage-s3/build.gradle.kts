@@ -14,6 +14,9 @@ dependencies {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
     }
     implementation(libs.awssdk.apache.client)
+    // the AWS SDK brings 5.6.2 (CVE-2026-71290, CRITICAL). A dependency, not only the root build's constraint: Maven
+    // consumers do not see a constraint. Remove it when the SDK brings 5.6.4 or later
+    runtimeOnly(libs.httpclient5)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.testcontainers.junit)
     testImplementation(libs.testcontainers.minio)

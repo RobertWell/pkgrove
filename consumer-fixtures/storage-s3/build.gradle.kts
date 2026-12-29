@@ -32,3 +32,19 @@ tasks.named("verifyFixture") {
         }
     }
 }
+
+// A Maven consumer reads only the POM, and Maven ignores the dependencyManagement of a library it pulls in. So a security
+// floor that is only a constraint (5.6.4 over the AWS SDK's 5.6.2) never reaches it: it must be a dependency of its own.
+tasks.named("verifyFixture") {
+    doLast {
+        val pom = configurations.detachedConfiguration(
+            dependencies.create("com.pkgrove:pkgrovekit-storage-s3:${project.extra["pkgrovekitVersion"]}@pom")).singleFile
+        val project = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(pom).documentElement
+        fun org.w3c.dom.Element.children(name: String) = (0 until childNodes.length).map { childNodes.item(it) }
+            .filterIsInstance<org.w3c.dom.Element>().filter { it.tagName == name }
+        val direct = project.children("dependencies").flatMap { it.children("dependency") }
+            .associate { it.children("artifactId").single().textContent to it.children("version").single().textContent }
+        require(direct["httpclient5"] != null) { "[storage-s3] the POM does not depend on httpclient5: Maven consumers get the AWS SDK's own version" }
+        logger.lifecycle("[storage-s3] OK — a Maven consumer gets httpclient5 ${direct["httpclient5"]}")
+    }
+}
