@@ -224,7 +224,8 @@ module-hierarchy:
 publish-registry:
   stage: publish
   image: maven:3.9-eclipse-temurin-21
-  needs: [verification-metadata]
+  # no `needs`: it waits for the WHOLE verify stage. A published version is never replaced, so nothing red goes out
+  # (2026-12-29: with needs on one job it ran while integration-oracle and -postgres had failed)
   rules:
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   variables:
