@@ -140,7 +140,7 @@ configure(subprojects.filter { it.name != bomModule }) {
     //   CVE-2026-54515  jackson-databind 2.18.8 -> 2.18.9  (also CVE-2026-59889,
     //                   GHSA-mhm7-754m-9p8w — one bump clears all three);
     //                   raised to 2.18.11 by HEL-616 (four HIGH, 2026-09/10)
-    //   CVE-2026-64607  httpclient5    5.6.2  -> 5.6.3
+    //   CVE-2026-64607  httpclient5    5.6.2  -> 5.6.3; CVE-2026-71290 (CRITICAL) -> 5.6.4
     //   CVE-2026-71497  jsoup          1.16.1 -> 1.23.1; CVE-2026-75140 (HIGH) -> 1.23.2
     //
     // All MEDIUM, which is why CI never blocked: security.yml gates at
@@ -186,7 +186,7 @@ configure(subprojects.filter { it.name != bomModule }) {
             // CVE-2026-68497/91776/91777 (databind) on top of the 2.18.9 set.
             add("implementation", "com.fasterxml.jackson.core:jackson-core") { version { require("2.18.11") } }
             add("implementation", "com.fasterxml.jackson.core:jackson-databind") { version { require("2.18.11") } }
-            add("implementation", "org.apache.httpcomponents.client5:httpclient5") { version { require("5.6.3") } }
+            add("implementation", "org.apache.httpcomponents.client5:httpclient5") { version { require("5.6.4") } }   // CVE-2026-71290 (CRITICAL)
             add("implementation", "org.jsoup:jsoup") { version { require("1.23.2") } }   // CVE-2026-75140 (HIGH)
         }
     }
